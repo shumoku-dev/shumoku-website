@@ -219,10 +219,16 @@ NetBoxに登録されているケーブルのポートと、LLDPで見えてい�
 ## 試してみる
 
 ```bash
-docker run -d -p 8080:8080 -v shumoku-data:/data ghcr.io/konoe-akitoshi/shumoku:0.3.0
+install -d -m 700 .shumoku
+openssl rand -base64 32 > .shumoku/admin-password
+chmod 600 .shumoku/admin-password
+docker run -d -p 8080:8080 -v shumoku-data:/data \
+  -v "$PWD/.shumoku/admin-password:/run/secrets/shumoku_admin_password:ro" \
+  -e SHUMOKU_BOOTSTRAP_ADMIN_PASSWORD_FILE=/run/secrets/shumoku_admin_password \
+  ghcr.io/konoe-akitoshi/shumoku:0.3.0
 ```
 
-`-e DEMO_MODE=true` を付けると、サンプルのネットワークが入った状態で起動します。セットアップの詳しい手順は[ドキュメント](https://www.shumoku.dev/ja/docs/server)にあります。変更の一覧はリリースノートにあります。
+初回起動には管理者のパスワードが必要です。上の3行で作ったパスワードでログインします。`-e DEMO_MODE=true` を付けると、サンプルのネットワークが入った状態で起動します。セットアップの詳しい手順は[ドキュメント](https://www.shumoku.dev/ja/docs/server)にあります。変更の一覧はリリースノートにあります。
 
 https://github.com/konoe-akitoshi/shumoku/releases/tag/server-v0.3.0
 
