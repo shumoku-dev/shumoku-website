@@ -80,15 +80,22 @@ publication and update dates, and a category from a fixed vocabulary
 (`src/lib/blog/categories.ts`). Keep draft content out of lists, sitemap and direct
 public routes. Use `/[lang]/blog/[slug]` for articles and `/[lang]/blog/category/[category]`
 for category listings; only categories with published articles are generated, so there
-are no empty category pages. Tags are intentionally not modelled yet.
+are no empty category pages. An article may also carry tags from a second fixed vocabulary
+(`src/lib/blog/tags.ts`), listed at `/[lang]/blog/tag/[tag]`. A category says what kind of
+article it is; a tag gathers articles of any category around one occasion, first the 2026
+advent calendar. Tags are linked from articles and listings, not from the blog navigation.
 
-A standalone external URL in an article becomes a link card, or a click-to-load player for
-YouTube, Speaker Deck and Docswell. A Vite plugin resolves OGP and oEmbed data on save in dev
+A standalone external URL in an article becomes a link card, a click-to-load player for
+YouTube, Speaker Deck and Docswell, or, for a post on X, X's own embed. The page is served with X's embed markup, a quotation of the post's stored
+text, and X's script turns it into the widget as the reader scrolls near; the quotation remains
+when X cannot be reached. A Vite plugin resolves OGP and oEmbed data on save in dev
 and for missing entries before a build (`bun run blog:embeds` refreshes them) into a
 committed cache under `src/lib/blog/embeds/cache/<slug>/` with local thumbnails, keeping
 article folders author-only. A build with a complete committed cache makes no network
 requests; a failed fetch only warns and falls back to a plain card. Readers contact no
-third party until they start a player.
+video or slide service until they start a player; a post on X is the exception, decided on
+2026-12-02 so that posts appear as X's own widget, and is disclosed on the privacy page. A photo opens in a modal
+viewer over the article; its link to the image file still works without JavaScript.
 Only advertise language alternates for translations that exist.
 
 Reports should link to the original event, slides or recordings when available,

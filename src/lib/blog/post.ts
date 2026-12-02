@@ -1,6 +1,7 @@
 import type { Locale } from '#lib/site.ts'
 import { type AuthorId, authors, isAuthor } from './authors'
 import { type Category, categories, isCategory } from './categories'
+import { isTag, type Tag, tags } from './tags'
 
 /** Validated frontmatter of `src/content/blog/<slug>/index.md`. */
 export interface Post {
@@ -14,6 +15,8 @@ export interface Post {
   /** YYYY-MM-DD of the last meaningful revision, if any. */
   updated?: string
   category: Category
+  /** Occasions the article belongs to, in the order written. Often none. */
+  tags: Tag[]
   authors: AuthorId[]
   /** Article-relative path such as `./images/cover.webp`. Resolve with `articleImage`. */
   image?: string
@@ -57,6 +60,13 @@ export function parsePost(slug: string, metadata: unknown): Post {
     throw new Error(`authors must list keys of ${Object.keys(authors).join(', ')}: ${slug}`)
   if (!isCategory(data.category))
     throw new Error(`category must be one of ${Object.keys(categories).join(', ')}: ${slug}`)
+  const postTags = data.tags ?? []
+  if (
+    !Array.isArray(postTags) ||
+    !postTags.every(isTag) ||
+    new Set(postTags).size !== postTags.length
+  )
+    throw new Error(`tags must list keys of ${Object.keys(tags).join(', ')}: ${slug}`)
   const image = optionalString(data, 'image', slug)
   const imageAlt = optionalString(data, 'imageAlt', slug)
   if (image !== undefined && !image.startsWith('./images/'))
@@ -74,6 +84,7 @@ export function parsePost(slug: string, metadata: unknown): Post {
     published,
     updated,
     category: data.category,
+    tags: postTags,
     authors: data.authors,
     image,
     imageAlt,

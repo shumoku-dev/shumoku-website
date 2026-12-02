@@ -2,6 +2,7 @@ import { dev } from '$app/env'
 import { type Category, categories } from './categories'
 import { renderMarkdown, splitFrontmatter } from './markdown.server'
 import { type Post, parsePost } from './post'
+import { type Tag, tags } from './tags'
 
 // Server-only: article sources never reach the client; pages receive rendered nodes instead.
 const sources = import.meta.glob<string>('/src/content/blog/*/index.md', {
@@ -39,6 +40,12 @@ export const categoriesOf = (list: Post[]) =>
   )
 
 export const usedCategories = categoriesOf(posts)
+
+/** Tags that at least one of the articles carries, in the order they are defined. */
+export const tagsOf = (list: Post[]) =>
+  (Object.keys(tags) as Tag[]).filter((tag) => list.some((post) => post.tags.includes(tag)))
+
+export const usedTags = tagsOf(posts)
 
 /** The article body as nodes for `ArticleBody.svelte`. */
 export function articleBody(post: Post) {

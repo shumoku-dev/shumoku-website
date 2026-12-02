@@ -1,0 +1,25 @@
+{
+  "https://x.com/shumoku_dev/status/2127752559368471002": {
+    "type": "post",
+    "author": "Shumoku",
+    "handle": "shumoku_dev",
+    "text": "🎉 Shumoku Server 0.3.0 をリリースしました！\n\nNetBox・SNMP・Zabbix のデータからネットワーク構成図を描き、通信量とアラートを重ねる、セルフホストで動くOSSです。\n\n0.3 の主な変更\n🗺️ 描画エンジンを刷新。インターネット側を上に、同じネットワークはいつも同じ図に。線の太さはリンク速度、HA…",
+    "published": "2026-12-01"
+  },
+  "https://github.com/konoe-akitoshi/shumoku/releases/tag/server-v0.3.0": {
+    "type": "card",
+    "title": "Release Shumoku Server 0.3.0 · konoe-akitoshi/shumoku",
+    "site": "GitHub",
+    "image": "9d1138369653dd4e.png"
+  },
+  "https://qiita.com/advent-calendar/2026/shumoku": {
+    "type": "card",
+    "title": "Shumoku - Qiita Advent Calendar 2026 - Qiita",
+    "site": "Qiita",
+    "image": "94405a7b36d36228.jpg"
+  },
+  "https://shumoku.connpass.com/event/406346/": {
+    "type": "card",
+    "title": "shumoku.connpass.com"
+  }
+}

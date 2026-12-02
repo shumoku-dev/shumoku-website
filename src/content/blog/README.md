@@ -54,6 +54,7 @@ draft: false
 | `published` | ✓ | 公開日。引用符付きの `"YYYY-MM-DD"`。一覧はこの日付の新しい順 |
 | `updated` |  | 内容を直したときの更新日。`published` より前にはできない |
 | `category` | ✓ | 下の表のキーのどれか |
+| `tags` |  | タグのキーの配列。例: `[advent-calendar-2026]`。省略するとタグなし |
 | `authors` | ✓ | 著者のキーの配列。例: `[akitoshi]` |
 | `image` / `imageAlt` |  | 表紙。`image` を書くなら `imageAlt` も必須 |
 | `lang` |  | 記事を書いた言語。省略すると `ja` |
@@ -74,10 +75,21 @@ draft: false
 記事が1本以上あるカテゴリだけ `/ja/blog/category/<キー>` の一覧ページが作られ、カテゴリ名からリンクされます。
 記事のないカテゴリのページは作られません（404）。
 
+タグは、カテゴリの違う記事を1つの企画でまとめるためのものです（例: アドベントカレンダー）。
+カテゴリが「どんな種類の記事か」なのに対して、タグは「どの企画の記事か」を表します。1記事にいくつでも付けられ、付けなくてもかまいません。
+タグも固定の選択肢で、`src/lib/blog/tags.ts` に日英の表示名と一緒に追加します。
+
+| キー | 日本語 | English |
+| --- | --- | --- |
+| `advent-calendar-2026` | アドベントカレンダー2026 | Advent Calendar 2026 |
+
+記事が1本以上あるタグだけ `/ja/blog/tag/<キー>` の一覧ページが作られ、記事と一覧のタグ名からリンクされます。
+カテゴリは文字だけのリンク、タグは枠付きのラベルで表示します。一覧ページではカテゴリのタブの下にタグが並び、タグ別の一覧では選んでいるタグが塗りつぶしになります。
+
 著者は `src/lib/blog/authors.ts` に1人1回登録し、記事ではキーだけを書きます。
 新しい人が書くときは、表示名とリンク先（任意）をそこに追加します。実在の人の名前は本人に確認してから載せます。
 
-記事ページの冒頭には、共通テンプレートがカテゴリ・タイトル・著者・日付を表示します。本文で重複させる必要はありません。
+記事ページの冒頭には、共通テンプレートがカテゴリ・タグ・タイトル・著者・日付を表示します。本文で重複させる必要はありません。
 `description` と表紙（`image`）は記事ページには表示せず、一覧・OGP（SNSのカード）・検索エンジン向けのメタデータに使います。
 本文の冒頭で同じ写真や要約を書いても重複しません。
 
@@ -105,7 +117,7 @@ descriptionは、記事が扱う出来事や内容の概要を1〜2文で書き�
 ## 写真
 
 標準の `![説明](./images/photo.webp)` を使います。
-説明は代替テキストとキャプションになり、クリックすると画像全体を表示します。
+説明は代替テキストとキャプションになり、クリックするとその場で画像全体を拡大表示します（Esc、背景のクリック、右上の閉じるボタンで記事に戻ります）。
 
 画像だけの段落として書くと、本文の幅いっぱいに元の縦横比のまま表示されます。
 
@@ -163,15 +175,20 @@ websiteディレクトリで `bun run typecheck`、`bun run test`、`bun run bui
 | --- | --- |
 | `src/lib/blog/post.ts` | frontmatterの型と検証 |
 | `src/lib/blog/categories.ts` | カテゴリの選択肢と日英の表示名 |
+| `src/lib/blog/tags.ts` | タグの選択肢と日英の表示名 |
+| `src/lib/blog/TagLink.svelte` | タグの枠付きラベル。一覧のナビ、一覧の各記事、記事ページで共用 |
 | `src/lib/blog/authors.ts` | 著者の表示名とリンク |
-| `src/lib/blog/BlogIndex.svelte` | 記事一覧とカテゴリのナビ。一覧とカテゴリページで共用 |
+| `src/lib/blog/BlogIndex.svelte` | 記事一覧とカテゴリのナビ。一覧、カテゴリページ、タグページで共用 |
 | `src/lib/blog/posts.server.ts` | 全記事を読み、公開記事を日付順に並べる。本文の変換もここから呼ぶ（サーバー専用） |
 | `src/lib/blog/markdown.server.ts` | frontmatterの分離と、本文をunified（remark-parse / remark-gfm / remark-rehype）でノードのデータに変換 |
 | `src/lib/blog/ArticleBody.svelte` | ノードを描画し、本文のスタイルを持つ。画像は `ArticleImage`、単独URLは `embeds/Embed` |
 | `src/lib/blog/images.ts` | 記事内画像（`./images/...`）の解決 |
 | `src/lib/blog/embeds/remark.ts` | URLだけの行を埋め込みに変えるremarkプラグイン |
-| `src/lib/blog/embeds/Embed.svelte` | 埋め込みを `LinkCard` / `PlayerEmbed` に振り分ける |
-| `src/lib/blog/embeds/providers.ts` | プレーヤーにするサービスと、iframeを許可するホスト |
+| `src/lib/blog/embeds/Embed.svelte` | 埋め込みを `LinkCard` / `PlayerEmbed` / `PostEmbed` に振り分ける |
+| `src/lib/blog/embeds/providers.ts` | プレーヤーにするサービスと、iframeを許可するホスト。XのポストのURLの判定 |
+| `src/lib/blog/embeds/PostEmbed.svelte` | Xのポスト。X公式の埋め込みコード（引用）を出し、近づくと `x-widgets.ts` がX公式のスクリプトを読み込む |
+| `src/lib/blog/Lightbox.svelte` | 写真の拡大表示。記事ごとに1つ |
+| `src/lib/photo-viewer.ts` | 記事が拡大表示を `Photo` に渡すためのコンテキスト。無いページでは写真は画像へのリンクのまま |
 | `src/lib/blog/embeds/lock.ts` | `cache/<slug>/embeds.json` の型と、サムネイルの読み込み |
 | `src/lib/blog/embeds/cache/` | 自動取得の結果（コミットする。手で作らない） |
 | `src/lib/blog/embeds/resolver.ts` | OGPとoEmbedの取得、cacheの書き込みと掃除（Node専用） |
@@ -179,6 +196,7 @@ websiteディレクトリで `bun run typecheck`、`bun run test`、`bun run bui
 | `scripts/blog-embeds.ts` | `bun run blog:embeds`。取り直し用 |
 | `routes/[lang=lang]/blog/+page.server.ts` | 一覧 |
 | `routes/[lang=lang]/blog/category/[category]/+page.server.ts` | カテゴリ別一覧。記事のあるカテゴリだけ静的生成 |
+| `routes/[lang=lang]/blog/tag/[tag]/+page.server.ts` | タグ別一覧。記事のあるタグだけ静的生成 |
 | `routes/[lang=lang]/blog/[slug]/+page.server.ts` | 記事のメタデータと本文のノード、404、prerenderの `entries` |
 | `src/lib/Photo.svelte` | 写真・キャプション・拡大リンク。記事、Home、Aboutで共用 |
 
@@ -192,7 +210,7 @@ websiteディレクトリで `bun run typecheck`、`bun run test`、`bun run bui
 - [SvelteKit prerender entries](https://svelte.dev/docs/kit/page-options#entries): 記事から静的生成するURLを列挙する。
 - [Zenn: コンテンツの埋め込み](https://zenn.dev/zenn/articles/markdown-guide): URLだけの行をカードや埋め込みにする書き方。
 - [oEmbed](https://oembed.com/): Speaker Deck・Docswell・YouTubeの埋め込み情報を、ページの `application/json+oembed` から取得する。
-- [Third-party facades](https://developer.chrome.com/docs/lighthouse/performance/third-party-facades): 埋め込みはクリックまで読み込まない。
+- [Third-party facades](https://developer.chrome.com/docs/lighthouse/performance/third-party-facades): 動画とスライドの埋め込みはクリックまで読み込まない。
 
 ## リンクカードと埋め込み
 
@@ -213,11 +231,15 @@ https://www.docswell.com/s/<user>/<slide>
 | --- | --- |
 | YouTube（`youtu.be`、`watch?v=`、Shorts、ライブ） | 動画プレーヤー。`?t=` の開始位置も引き継ぐ |
 | Speaker Deck、Docswell | スライドのプレーヤー |
+| Xのポスト（`x.com/<ユーザー>/status/<ID>`、`twitter.com` も可） | X公式の埋め込み |
 | それ以外 | タイトル・サイト名・画像のカード |
 
 - 埋め込みになるのはURLだけの行です。`[文字](URL)` は単独の行でも通常のリンクのままです。
   リンクの文字がカードのタイトルやキャプションになることはありません。タイトルは相手ページのものを使います。
 - 文中のリンク、箇条書きや引用の中のリンクも通常のリンクのままです。
+- Xのポストは、X公式の埋め込み（`widgets.js`）で表示します。ページにはX公式の埋め込みコードと同じ、本文・投稿者・日付の引用が入っていて、読者がポストの近くまでスクロールするとXのスクリプトが公式の表示に替えます。
+  このとき読者のブラウザーはXに接続します（動画とスライドとは違い、クリックを待ちません）。JavaScriptが無効なとき、Xを読み込めないとき、ポストが消えているときは、引用のまま残ります。
+  引用の本文は、長いポストでは途中までで「…」になります。取得できなかったときは普通のカードになります。
 - 動画とスライドは、最初はサムネイルと再生ボタンだけを表示し、クリックして初めて外部のiframe（YouTubeは `youtube-nocookie.com`）を読み込みます。
   クリックするまで、読者のブラウザーは外部サービスに一切接続しません。サムネイルの上にタイトルとサービス名を重ね、下にキャプションは付けません。
 

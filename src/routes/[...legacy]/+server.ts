@@ -1,4 +1,4 @@
-import { categoriesOf, posts } from '#lib/blog/posts.server.ts'
+import { categoriesOf, posts, tagsOf } from '#lib/blog/posts.server.ts'
 import { languageRedirect } from '#lib/i18n/index.ts'
 import { localizedPaths } from '#lib/localized-paths.ts'
 import type { RequestHandler } from './$types'
@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types'
 const paths = localizedPaths(
   posts.map((post) => post.slug),
   categoriesOf(posts),
+  tagsOf(posts),
 )
 
 // Ensure legacy paths reach the compatibility hook in Vercel's generated routing.

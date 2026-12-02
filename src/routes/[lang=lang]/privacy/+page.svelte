@@ -9,8 +9,8 @@
   const title = $derived(ja ? 'プライバシーとアクセス解析' : 'Privacy and website analytics')
   const description = $derived(
     ja
-      ? 'このウェブサイトの解析、保存される設定、メールアドレスの扱いについて。'
-      : 'Analytics, stored preferences and email addresses on this website.',
+      ? 'このウェブサイトの解析、保存される設定、外部サービスの埋め込み、メールアドレスの扱いについて。'
+      : 'Analytics, stored preferences, embedded content and email addresses on this website.',
   )
 </script>
 <PageMeta {title} {description} />
@@ -56,6 +56,11 @@
           </p>
           <p>
             この説明はwww.shumoku.devとshumoku.devのHPに適用します。DocsとEditorには、この変更によるGA4の追加は行っていません。
+          </p>
+          <h2 id="embeds">外部サービスの埋め込み</h2>
+          <p>
+            ブログの記事にXのポストがある場合、その近くまでスクロールするとX公式の埋め込みを読み込みます。このとき、IPアドレスや閲覧中のページなどの情報がXへ送信されます。動画とスライドの埋め込みは、再生ボタンを押すまで外部サービスに接続しません。
+            <a href="https://x.com/ja/privacy">Xのプライバシーポリシー</a>
           </p>
           <h2 id="email">メールでの連絡</h2>
           <p>
@@ -120,6 +125,13 @@
           <p>
             This notice covers the homepage application on www.shumoku.dev and shumoku.dev. This
             integration does not add GA4 to Docs or Editor.
+          </p>
+          <h2 id="embeds">Embedded content</h2>
+          <p>
+            When a blog article includes a post on X, X’s own embed is loaded as you scroll near it,
+            which sends information such as your IP address and the page you are viewing to X. Video
+            and slide embeds contact the external service only after you press play.
+            <a href="https://x.com/en/privacy">X’s Privacy Policy</a>
           </p>
           <h2 id="email">Email contact</h2>
           <p>
