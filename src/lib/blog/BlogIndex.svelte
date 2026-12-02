@@ -7,14 +7,18 @@
   import DraftBadge from './DraftBadge.svelte'
   import { articleImage } from './images'
   import { formatDate, type Post } from './post'
+  import TagLink from './TagLink.svelte'
+  import type { Tag } from './tags'
 
-  // Shared by the blog index and the category pages.
+  // Shared by the blog index and the category and tag pages. `current` is the category or tag the
+  // page lists. Categories are the tabs; tags sit under them, since they cut across categories.
   let {
     lang,
     title,
     description,
     posts,
     usedCategories,
+    usedTags,
     current,
   }: {
     lang: Locale
@@ -22,7 +26,8 @@
     description: string
     posts: Post[]
     usedCategories: Category[]
-    current?: Category
+    usedTags: Tag[]
+    current?: Category | Tag
   } = $props()
   const ja = $derived(lang === 'ja')
   const categoryHref = (category: Category) => `/${lang}/blog/category/${category}`
@@ -45,6 +50,14 @@
       >
     {/each}
   </nav>
+  {#if usedTags.length}
+    <nav class="tags span-wide" aria-label={ja ? 'タグ' : 'Tags'}>
+      <span aria-hidden="true">{ja ? 'タグ' : 'Tags'}</span>
+      {#each usedTags as tag}
+        <TagLink {tag} {lang} current={tag === current} />
+      {/each}
+    </nav>
+  {/if}
 
   <ol class="posts layout-sub span-wide">
     {#each posts as post}
@@ -77,6 +90,13 @@
             <h2><a {href}>{post.title}</a></h2>
             <p class="description">{post.description}</p>
             <p class="byline">{post.authors.map((id) => authors[id].name).join(', ')}</p>
+            {#if post.tags.length}
+              <p class="post-tags" {lang}>
+                {#each post.tags as tag}
+                  <TagLink {tag} {lang} />
+                {/each}
+              </p>
+            {/if}
           </div>
         </article>
       </li>
@@ -127,6 +147,19 @@
     color: var(--site-fg);
     font-weight: 600;
   }
+  /* Pulled up towards the tabs: the grid's row gap is meant for sections, and this is one filter. */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2);
+    margin-block-start: calc(var(--ui-space-4) - var(--layout-gap, var(--ui-space-4)));
+    color: var(--site-muted);
+    font-size: 0.8125rem;
+  }
+  .tags span {
+    margin-inline-end: var(--ui-space-1);
+  }
   .posts {
     row-gap: 0;
   }
@@ -164,7 +197,14 @@
     align-items: center;
     gap: var(--ui-space-1) var(--ui-space-3);
   }
-  /* The category stays its own link above the row-wide title link. */
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+    margin-block-start: var(--ui-space-1);
+  }
+  /* The category and tags stay their own links above the row-wide title link. */
+  .post-tags,
   .category {
     position: relative;
     z-index: 1;

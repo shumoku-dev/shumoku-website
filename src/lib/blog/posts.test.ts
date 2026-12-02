@@ -47,6 +47,10 @@ describe('Markdown articles', () => {
     }
     expect(parsePost('example', valid)).toMatchObject({ lang: 'ja', draft: false })
     expect(parsePost('example', { ...valid, draft: true }).draft).toBe(true)
+    expect(parsePost('example', valid).tags).toEqual([])
+    expect(parsePost('example', { ...valid, tags: ['advent-calendar-2026'] }).tags).toEqual([
+      'advent-calendar-2026',
+    ])
     expect(parsePost('example', { ...valid, updated: '2026-09-12' }).updated).toBe('2026-09-12')
     expect(() => parsePost('Example_1', valid)).toThrow()
     for (const invalid of [
@@ -59,6 +63,9 @@ describe('Markdown articles', () => {
       { ...valid, category: undefined },
       { ...valid, category: 'イベント開催記' },
       { ...valid, category: 'toString' },
+      { ...valid, tags: 'advent-calendar-2026' },
+      { ...valid, tags: ['unknown'] },
+      { ...valid, tags: ['advent-calendar-2026', 'advent-calendar-2026'] },
       { ...valid, authors: undefined },
       { ...valid, authors: [] },
       { ...valid, authors: 'akitoshi' },

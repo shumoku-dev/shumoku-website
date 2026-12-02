@@ -1,6 +1,12 @@
 import { error } from '@sveltejs/kit'
 import { isCategory } from '#lib/blog/categories.ts'
-import { categoriesOf, posts, publishedPosts, usedCategories } from '#lib/blog/posts.server.ts'
+import {
+  categoriesOf,
+  posts,
+  publishedPosts,
+  usedCategories,
+  usedTags,
+} from '#lib/blog/posts.server.ts'
 import { locales } from '#lib/site.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 
@@ -17,5 +23,6 @@ export const load: PageServerLoad = ({ params }) => {
     category,
     posts: posts.filter((post) => post.category === category),
     usedCategories,
+    usedTags,
   }
 }

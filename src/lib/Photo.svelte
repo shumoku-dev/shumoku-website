@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Picture } from 'vite-imagetools'
+  import { photoViewer } from './photo-viewer'
 
   // Inline elements only: Markdown places images inside a paragraph.
   let {
@@ -15,10 +16,19 @@
     sizes?: string
     loading?: 'lazy' | 'eager'
   } = $props()
+
+  // It is a link to its file, so it works without JavaScript and in a new tab. Where the page has
+  // a viewer, a plain click opens the photo there instead.
+  const view = photoViewer()
+  function open(event: MouseEvent) {
+    if (!view || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    view({ src: href, alt })
+  }
 </script>
 
 <span class="photo">
-  <a {href} aria-label={alt}>
+  <a {href} aria-label={alt} onclick={open}>
     <enhanced:img {src} {alt} {sizes} {loading} decoding="async" />
   </a>
   {#if alt}

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { pathToFileURL } from 'node:url'
 import { embedUrls } from '../markdown.server.ts'
 import type { Embed, EmbedLock } from './lock.ts'
-import { playerProvider, players, youtubeVideo } from './providers.ts'
+import { playerProvider, players, xPost, youtubeVideo } from './providers.ts'
 
 /**
  * Resolves standalone URLs in blog articles into `cache/<slug>/embeds.json`, with thumbnails stored
@@ -96,7 +96,51 @@ async function thumbnail(cache: URL, slug: string, ...candidates: (string | unde
   return undefined
 }
 
+/**
+ * The text and date of a post from the markup X's oEmbed returns:
+ * `<blockquote><p>text</p>&mdash; Name (@handle) <a href>December 1, 2026</a></blockquote>`.
+ */
+export function postContent(html: string) {
+  const body = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1]
+  if (body === undefined) return undefined
+  const text = decode(
+    body
+      // The link X appends for attached media says nothing a reader can use.
+      .replace(/<a\b[^>]*>pic\.(?:twitter|x)\.com\/\w+<\/a>\s*$/i, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, ''),
+  )
+  const date = /<a\b[^>]*>([^<]+)<\/a>\s*<\/blockquote>/i.exec(html)?.[1]
+  const time = date ? Date.parse(`${date} UTC`) : Number.NaN
+  return {
+    text,
+    published: Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10),
+  }
+}
+
 async function resolve(cache: URL, slug: string, url: string): Promise<Embed> {
+  const post = xPost(url)
+  if (post) {
+    try {
+      const oembed = await (
+        await get(
+          `https://publish.x.com/oembed?omit_script=true&dnt=true&url=${encodeURIComponent(url)}`,
+        )
+      ).json()
+      const content = postContent(oembed.html ?? '')
+      if (content?.text) {
+        return {
+          type: 'post',
+          author: oembed.author_name ?? post.handle,
+          handle: post.handle,
+          text: content.text,
+          ...(content.published && { published: content.published }),
+        }
+      }
+    } catch (error) {
+      console.warn(`  oEmbed failed, using a link card: ${error}`)
+    }
+  }
   const provider = playerProvider(url)
   if (provider === 'youtube') {
     const video = youtubeVideo(url)
@@ -223,7 +267,10 @@ export async function syncEmbeds({
     mkdirSync(folder, { recursive: true })
     if (text !== previousText) writeFileSync(lockUrl, text)
     // Drop thumbnails that no entry refers to any more.
-    const used = new Set(['embeds.json', ...Object.values(next).map((entry) => entry.image)])
+    const used = new Set([
+      'embeds.json',
+      ...Object.values(next).map((entry) => 'image' in entry && entry.image),
+    ])
     for (const file of readdirSync(folder)) if (!used.has(file)) rmSync(new URL(file, folder))
   }
   return { failed }

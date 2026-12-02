@@ -1,13 +1,21 @@
 <script lang="ts">
+  import { providePhotoViewer } from '#lib/photo-viewer.ts'
   import type { Locale } from '#lib/site.ts'
   import ArticleImage from './ArticleImage.svelte'
   import Embed from './embeds/Embed.svelte'
+  import Lightbox from './Lightbox.svelte'
   import { embedTag, galleryTag, type MarkdownNode } from './markdown'
 
   // Renders the nodes made by `markdown.server.ts`. Images and standalone URLs become components;
   // everything else is the HTML element the Markdown describes.
   let { nodes, slug, lang }: { nodes: MarkdownNode[]; slug: string; lang: Locale } = $props()
   const voidTags = new Set(['br', 'hr', 'img', 'input', 'wbr'])
+
+  // A photo opens over the article instead of leaving the page.
+  let photo: { src: string; alt: string } | undefined = $state()
+  providePhotoViewer((opened) => {
+    photo = opened
+  })
 </script>
 
 {#snippet render(nodes: MarkdownNode[])}
@@ -43,6 +51,7 @@
 {/snippet}
 
 <div class="article-body">{@render render(nodes)}</div>
+<Lightbox bind:photo {lang} />
 
 <style>
   .article-body {

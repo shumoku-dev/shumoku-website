@@ -1,9 +1,10 @@
-import { categoriesOf, publishedPosts } from '#lib/blog/posts.server.ts'
+import { categoriesOf, publishedPosts, tagsOf } from '#lib/blog/posts.server.ts'
 import { locales, sitePages, websiteOrigin } from '#lib/site.ts'
 export const prerender = true
 const entries: { path: string; lastmod?: string }[] = [
   ...sitePages.map((page) => ({ path: page.path })),
   ...categoriesOf(publishedPosts).map((category) => ({ path: `/blog/category/${category}` })),
+  ...tagsOf(publishedPosts).map((tag) => ({ path: `/blog/tag/${tag}` })),
   ...publishedPosts.map((post) => ({
     path: `/blog/${post.slug}`,
     lastmod: post.updated ?? post.published,

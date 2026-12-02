@@ -55,3 +55,13 @@ export function youtubeVideo(url: string) {
     start: seconds(parsed.searchParams.get('t') ?? parsed.searchParams.get('start')),
   }
 }
+
+const postHosts = ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com']
+
+/** Handle and ID of a post on X, from the URL of the post itself. */
+export function xPost(url: string) {
+  const parsed = new URL(url)
+  if (!postHosts.includes(parsed.hostname)) return undefined
+  const match = /^\/(\w{1,15})\/status\/(\d+)\/?$/.exec(parsed.pathname)
+  return match ? { handle: match[1], id: match[2] } : undefined
+}

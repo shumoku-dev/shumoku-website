@@ -15,5 +15,6 @@
     : `${label} articles from the Shumoku blog.`}
   posts={data.posts}
   usedCategories={data.usedCategories}
+  usedTags={data.usedTags}
   current={data.category}
 />

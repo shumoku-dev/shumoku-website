@@ -24,7 +24,18 @@ export interface PlayerEmbed {
   image?: string
 }
 
-export type Embed = LinkCardEmbed | PlayerEmbed
+/** A post on X: what its quotation says, which X's script then replaces with its widget. */
+export interface PostEmbed {
+  type: 'post'
+  author: string
+  handle: string
+  /** The post's text as oEmbed gives it; long posts end in an ellipsis. */
+  text: string
+  /** `YYYY-MM-DD`. */
+  published?: string
+}
+
+export type Embed = LinkCardEmbed | PlayerEmbed | PostEmbed
 export type EmbedLock = Record<string, Embed>
 
 const locks = import.meta.glob<EmbedLock>('./cache/*/embeds.json', {

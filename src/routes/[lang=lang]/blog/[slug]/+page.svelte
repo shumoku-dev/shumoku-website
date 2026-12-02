@@ -5,6 +5,7 @@
   import DraftBadge from '#lib/blog/DraftBadge.svelte'
   import { articleImage } from '#lib/blog/images.ts'
   import { formatDate } from '#lib/blog/post.ts'
+  import TagLink from '#lib/blog/TagLink.svelte'
   import PageMeta from '#lib/PageMeta.svelte'
   import { websiteOrigin } from '#lib/site.ts'
   import type { PageData } from './$types'
@@ -69,6 +70,9 @@
         <a class="category" href={`/${data.lang}/blog/category/${post.category}`}
           >{categories[post.category][data.lang]}</a
         >
+        {#each post.tags as tag}
+          <TagLink {tag} lang={data.lang} />
+        {/each}
       </p>
       <h1>{post.title}</h1>
       <p class="meta">

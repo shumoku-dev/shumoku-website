@@ -13,4 +13,5 @@
     : 'Notes on developing Shumoku, how it is used in network operations, and event reports.'}
   posts={data.posts}
   usedCategories={data.usedCategories}
+  usedTags={data.usedTags}
 />
