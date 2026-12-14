@@ -64,7 +64,7 @@ Provider v0.1.0 で作成・更新・削除できるリソースは次の5種類
 
 ## 検証の準備
 
-まずは空の Server で2会場の例を試します。後半では、すでに動いている [Shumoku のデモ環境](https://demo.shumoku.dev/) を Terraform 管理に移したときの話も書きます。使ったのは以下の組み合わせです。
+まずは空の Server で2会場の例を試します。OpenTofu を使っている方も同じ `main.tf` で試せます。導入手順は記事の最後にまとめました。後半では、すでに動いている [Shumoku のデモ環境](https://demo.shumoku.dev/) を Terraform 管理に移したときの話も書きます。使ったのは以下の組み合わせです。
 
 - [Shumoku Server 0.3.1-beta.1](https://github.com/konoe-akitoshi/shumoku/releases/tag/server-v0.3.1-beta.1)（撮影・検証には[β版のリリース候補のソース](https://github.com/konoe-akitoshi/shumoku/commit/abb43d462265acbbeb913ac9cc511ddbd9a2f61c)を使用）
 - [Terraform Provider for Shumoku v0.1.0](https://github.com/shumoku-dev/terraform-provider-shumoku/releases/tag/v0.1.0)
@@ -489,6 +489,50 @@ No changes. Your infrastructure matches the configuration.
 ```
 
 今回はここで移行完了です。`terraform apply` は一度も実行していません。図も接続先も紐付けも元の ID のままで、NetBox と Zabbix は両方とも接続済みでした。
+
+## OpenTofu でも同じ設定を使える？
+
+使えました。前半の2会場の `main.tf` をそのまま使って、[OpenTofu](https://opentofu.org/) でも試してみました。`source = "shumoku-dev/shumoku"` もそのままです。
+
+ひとつ違ったのは、Provider の入手方法です。2026年12月14日時点では、OpenTofu Registry に[Provider 本体](https://github.com/opentofu/registry/issues/7142)と[署名鍵](https://github.com/opentofu/registry/issues/7143)を申請中で、通常の `tofu init` では Provider が見つかりませんでした。
+
+そこで、[v0.1.0 の配布手順](https://github.com/shumoku-dev/terraform-provider-shumoku/releases/tag/v0.1.0) に沿って、署名とチェックサムを確認した ZIP をローカルミラーに置きました。リンク先の手順は Terraform と OpenTofu の両方のディレクトリを作ってくれます。macOS の Apple Silicon で OpenTofu が読みに行くのはこちらです。
+
+```text
+mirror/registry.opentofu.org/shumoku-dev/shumoku/
+└── terraform-provider-shumoku_0.1.0_darwin_arm64.zip
+```
+
+配布手順で `TF_CLI_CONFIG_FILE` を設定したら、検証用の空の Server と新しい作業ディレクトリを用意します。前半と同じ環境変数を設定し、両会場とも `metrics = true` の `main.tf` を置いて実行します。
+
+```sh
+tofu init
+tofu validate
+tofu plan
+tofu apply
+```
+
+```text
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+```
+
+既存の設定を取り込む `tofu import` も試しました。今回の `main.tf` は `for_each` を使っているので、交流スペースの紐付けを指定するときは `["lounge"]` まで含めます。シェルが引用符を取り除かないように、リソース名全体をシングルクォートで囲むのがポイントです。
+
+```sh
+tofu import 'shumoku_topology_source.metrics["lounge"]' 'map-lounge/link-lounge'
+```
+
+ここでも ID は説明用です。すでに `apply` した state には登録済みなので、このコマンドを続けて実行する必要はありません。今回は取り込みを試すために、作成時の state を使うのをやめ、同じ HCL と空の state を用意した別のディレクトリで5件を取り込みました。
+
+取り込み直後の `tofu plan` は差分ゼロ。そこから交流スペースだけ `metrics = false` にして、もう一度 `tofu plan` を実行しました。
+
+```text
+Plan: 0 to add, 0 to change, 1 to destroy.
+```
+
+削除対象は、狙いどおり交流スペースの紐付け1件だけでした。適用後の差分がゼロになったことを確認して、最後に `tofu destroy` で検証用の残り4件を片付けました。
+
+この検証には OpenTofu 1.13.0 と Provider v0.1.0 を使いました。稼働中のデモ環境は引き続き Terraform で管理しています。
 
 ## おわりに
 
