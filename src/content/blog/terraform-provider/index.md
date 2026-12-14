@@ -7,7 +7,8 @@ tags: [advent-calendar-2026]
 authors: [csenet]
 image: "./images/venues.png"
 imageAlt: "Shumoku Server のトポロジー一覧に並んだメインホールと交流スペース"
-draft: true
+draft: false
+publishTime: "07:00"
 ---
 
 [Shumoku Advent Calendar 2026](https://qiita.com/advent-calendar/2026/shumoku) の15日目の記事です。

@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { communityPhotos, photoUrl as communityPhotoUrl, photoWidths } from '../community/photos'
 import { articleImage } from './images'
 import { parsePost } from './post'
-import { getPost, posts, publishedPosts, selectPosts, usedCategories } from './posts.server'
+import { blogIndex, getPost, publishedPosts, selectPosts } from './posts.server'
 
 describe('Markdown articles', () => {
   it('discovers published articles', () => {
+    const { posts, usedCategories } = blogIndex()
     expect(getPost('meetup-1')?.lang).toBe('ja')
-    expect(publishedPosts.every((post) => !post.draft)).toBe(true)
+    expect(publishedPosts().every((post) => !post.draft)).toBe(true)
     // Vitest runs like the dev server, so drafts are listed there too.
-    expect(posts.length).toBeGreaterThanOrEqual(publishedPosts.length)
+    expect(posts.length).toBeGreaterThanOrEqual(publishedPosts().length)
     expect(new Set(posts.map((post) => post.slug)).size).toBe(posts.length)
     // Category pages exist exactly for categories that have articles.
     expect(new Set(usedCategories)).toEqual(new Set(posts.map((post) => post.category)))
@@ -36,6 +37,26 @@ describe('Markdown articles', () => {
     ]
     expect(selectPosts(list, false).map((post) => post.slug)).toEqual(['new', 'old'])
     expect(selectPosts(list, true).map((post) => post.slug)).toEqual(['draft', 'new', 'old'])
+  })
+  it('releases at the JST boundary, keeps drafts hidden and preserves unscheduled posts', () => {
+    const post = parsePost('scheduled', {
+      title: 'T',
+      description: 'D',
+      published: '2026-12-15',
+      publishTime: '07:00',
+      category: 'event',
+      authors: ['akitoshi'],
+    })
+    const list = [
+      post,
+      { ...post, slug: 'hidden', draft: true },
+      { ...post, slug: 'regular', publishTime: undefined },
+    ]
+    const start = Date.parse('2026-12-14T22:00:00Z')
+    expect(selectPosts(list, false, start - 1).map((p) => p.slug)).toEqual(['regular'])
+    expect(selectPosts(list, true, start - 1)).toHaveLength(3)
+    expect(selectPosts(list, false, start).map((p) => p.slug)).toEqual(['regular', 'scheduled'])
+    expect(selectPosts(list, false, start + 1)).toHaveLength(2)
   })
   it('validates metadata, dates and draft flags', () => {
     const valid = {
@@ -72,6 +93,7 @@ describe('Markdown articles', () => {
       { ...valid, authors: ['someone'] },
       { ...valid, authors: ['akitoshi', 'akitoshi'] },
       { ...valid, draft: 'false' },
+      ...['7:00', '24:00', '00:60', '', 700].map((publishTime) => ({ ...valid, publishTime })),
       { ...valid, lang: 'xx' },
       { ...valid, image: './images/cover.webp' },
       { ...valid, image: '/cover.webp', imageAlt: 'Cover' },
@@ -81,7 +103,7 @@ describe('Markdown articles', () => {
   it('resolves colocated images and reports missing files', () => {
     expect(articleImage('meetup-1', './images/group.webp').img.src).toBeTruthy()
     expect(() => articleImage('meetup-1', './images/missing.webp')).toThrow('Missing article image')
-    for (const post of posts)
+    for (const post of blogIndex().posts)
       if (post.image) expect(articleImage(post.slug, post.image)).toBeTruthy()
   })
 })
