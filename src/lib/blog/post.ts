@@ -21,6 +21,8 @@ export interface Post {
   /** Article-relative path such as `./images/cover.webp`. Resolve with `articleImage`. */
   image?: string
   imageAlt?: string
+  /** Optional time on the published date, HH:mm in Japan. */
+  publishTime?: string
   draft: boolean
 }
 
@@ -72,6 +74,9 @@ export function parsePost(slug: string, metadata: unknown): Post {
   if (image !== undefined && !image.startsWith('./images/'))
     throw new Error(`Use an article-relative ./images/ cover: ${slug}`)
   if (image && !imageAlt?.trim()) throw new Error(`imageAlt is required: ${slug}`)
+  const publishTime = optionalString(data, 'publishTime', slug)
+  if (publishTime !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(publishTime))
+    throw new Error(`Use a quoted HH:mm time in JST: ${slug}`)
   if (data.draft !== undefined && typeof data.draft !== 'boolean')
     throw new Error(`Invalid draft: ${slug}`)
   if (data.lang !== undefined && data.lang !== 'ja' && data.lang !== 'en')
@@ -88,6 +93,7 @@ export function parsePost(slug: string, metadata: unknown): Post {
     authors: data.authors,
     image,
     imageAlt,
+    publishTime,
     draft: data.draft === true,
   }
 }

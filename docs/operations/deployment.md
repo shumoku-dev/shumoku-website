@@ -3,7 +3,13 @@
 ## Runtime boundary
 
 The site is a SvelteKit application deployed on Vercel. Most localized pages are prerendered.
-Runtime endpoints are limited to language negotiation (`/` and unprefixed page paths such as
+If a non-draft article has a future `publishTime` (JST on its `published` date) at build time,
+the homepage, blog routes and sitemap render on request for that deployment. They check the
+server clock on each request. No cron job or new deployment is needed at publication time.
+The next build without pending articles prerenders those pages again. Verify the deployed
+article returns 404 before publication and 200 afterward in both locales.
+
+Other runtime endpoints include language negotiation (`/` and unprefixed page paths such as
 `/connect`), analytics policy, compatibility redirects,
 the links-page contact signup, and the legacy layout API.
 

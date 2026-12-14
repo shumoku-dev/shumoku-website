@@ -1,12 +1,12 @@
 import { announcement } from '#lib/announcement.ts'
-import { posts } from '#lib/blog/posts.server.ts'
+import { canPrerender, posts } from '#lib/blog/posts.server.ts'
 import type { ActivityItem } from '#lib/content/activity.ts'
 import { releaseItems } from '#lib/content/activity.ts'
 import { diagramNames, diagramSizes } from '#lib/product/diagrams.server.ts'
 import { exampleDiagramName, examplePorts } from '#lib/product/example.ts'
 import type { PageServerLoad } from './$types'
 
-export const prerender = true
+export const prerender = canPrerender
 export const entries = () => [{ lang: 'en' }, { lang: 'ja' }]
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ params }) => {
         : `${announcement.en.title} (${announcement.en.venue})`,
     href: announcement.href,
   }
-  const articles: ActivityItem[] = posts.map((post) => ({
+  const articles: ActivityItem[] = posts().map((post) => ({
     date: post.published,
     kind: 'article',
     title: post.title,
@@ -38,7 +38,7 @@ export const load: PageServerLoad = async ({ params }) => {
     exampleSize: size,
     gallerySizes: await diagramSizes(galleryNames),
     activity,
-    // Prerendered at build time: an event after this date is shown as upcoming.
+    // An event after this date is shown as upcoming.
     today: new Date().toISOString().slice(0, 10),
   }
 }
