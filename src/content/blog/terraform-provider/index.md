@@ -1,6 +1,6 @@
 ---
 title: "ShumokuのTerraform Providerを作ってみた！"
-description: "Shumoku Server に2会場の構成図と共通の Zabbix を Terraform で設定し、交流スペースだけ監視の紐付けを外します。AI に会場の追加を頼むとき、plan のどこを確認するかも実例で比べます。"
+description: "Shumoku Server に2会場の構成図と共通の Zabbix を Terraform で設定し、交流スペースだけ監視の紐付けを外します。稼働中の Shumoku デモでは、既存の図と NetBox・Zabbix の設定を terraform import で管理対象に加えました。"
 published: "2026-12-15"
 category: development
 tags: [advent-calendar-2026]
@@ -64,7 +64,7 @@ Provider v0.1.0 で作成・更新・削除できるリソースは次の5種類
 
 ## 検証の準備
 
-今回は空の Server から始めます。使ったのは以下の組み合わせです。
+まずは空の Server で2会場の例を試します。後半では、すでに動いている [Shumoku のデモ環境](https://demo.shumoku.dev/) を Terraform 管理に移したときの話も書きます。使ったのは以下の組み合わせです。
 
 - [Shumoku Server 0.3.1-beta.1](https://github.com/konoe-akitoshi/shumoku/releases/tag/server-v0.3.1-beta.1)（撮影・検証には[β版のリリース候補のソース](https://github.com/konoe-akitoshi/shumoku/commit/abb43d462265acbbeb913ac9cc511ddbd9a2f61c)を使用）
 - [Terraform Provider for Shumoku v0.1.0](https://github.com/shumoku-dev/terraform-provider-shumoku/releases/tag/v0.1.0)
@@ -370,6 +370,125 @@ data "shumoku_data_source" "shared" {
 ```
 
 `variable "zabbix_token"` と `TF_VAR_zabbix_token` も省けます。紐付けの操作には Shumoku の Admin 権限が必要です。会場の設定を片付けても、共用の接続先自体は削除対象に入りません。
+
+## 動いているデモ環境を terraform import で取り込む
+
+ここまで書いていて、ふと「そもそも Shumoku のデモ環境も Terraform で管理したいな」と思ったので、実際にやってみました。
+
+[デモ環境](https://demo.shumoku.dev/) には、すでに `demo` という図があります。機器やリンクは NetBox から取り込み、そこに Zabbix の監視値を重ねています。この図をそのまま使いたいので、同じ名前の図をもう1枚作ってしまうと困ります。
+
+そこで使うのが `terraform import` です。たとえば、手元の `main.tf` にこう書きます。
+
+```hcl
+resource "shumoku_topology" "demo" {
+  name = "demo"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+```
+
+この時点では、Terraform はまだ Shumoku 上のどの図が `shumoku_topology.demo` なのか知りません。`import` で既存の図の ID を渡すと、その対応関係が state に記録されます。ノードやリンクは引き続き NetBox から取り込みます。
+
+### 図は1枚、取り込む設定は5件
+
+今回は接続先も自分たちで管理するので、前節で使った参照用の `data` の代わりに `resource` を使います。2会場の検証用とは別のディレクトリに、既存の設定に合わせて次の5件を定義しました。
+
+| Terraform 上の名前 | デモでの役割 |
+| --- | --- |
+| `shumoku_topology.demo` | 既存の図 `demo` |
+| `shumoku_data_source.netbox` | NetBox への接続設定 |
+| `shumoku_data_source.zabbix` | Zabbix への接続設定 |
+| `shumoku_topology_source.netbox` | NetBox から機器とリンクを取り込む紐付け |
+| `shumoku_topology_source.zabbix` | Zabbix の監視値を重ねる紐付け |
+
+たとえば最後の1件はこうです。図も接続先も、先ほどの表にあるリソースを参照しています。
+
+```hcl
+resource "shumoku_topology_source" "zabbix" {
+  topology_id    = shumoku_topology.demo.id
+  data_source_id = shumoku_data_source.zabbix.id
+  purpose        = "metrics"
+  sync_mode      = "manual"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+```
+
+デモでは、移行中に削除や作り直しを含む計画が出たら止まるように、5件すべてに `prevent_destroy` を付けました。この設定は `resource` ブロックごと消すと効かなくなるので、その点には注意してください。
+
+### 紐付けにはどの ID を渡す？
+
+少し紛らわしいのが、**Zabbix の接続先と、図に Zabbix を紐付けた設定には、それぞれ別の ID がある**ことです。
+
+デモではスクリプトで Shumoku の API を順に呼びました。
+
+1. `GET /api/topologies` で名前が `demo` の図の ID を調べる。
+2. `GET /api/datasources` で名前と種類から NetBox と Zabbix の接続先の ID を調べる。
+3. `GET /api/topologies/{図のID}/sources` で、その図の紐付けを調べる。
+
+3つ目の応答から Zabbix に関係する項目だけを抜き出すと、こんな形です。ID は説明用に置き換えています。
+
+```json
+[
+  {
+    "id": "link-zabbix",
+    "topologyId": "map-demo",
+    "dataSourceId": "source-zabbix",
+    "purpose": "metrics"
+  }
+]
+```
+
+`dataSourceId` と `purpose` で対象を絞り、1件に決まることを確認します。接続設定を取り込むときは `source-zabbix`、紐付けを取り込むときは **図の ID と紐付け自身の `id`** をスラッシュでつないだ `map-demo/link-zabbix` を使います。
+
+スクリプトが実行した処理をコマンドにすると、次のようになります。自分の環境で試す場合は、先に5件分の HCL（上のコードは抜粋です）と接続情報を用意し、各 ID を実際の値に置き換えてください。
+
+```sh
+terraform init
+terraform import shumoku_topology.demo map-demo
+terraform import shumoku_data_source.netbox source-netbox
+terraform import shumoku_data_source.zabbix source-zabbix
+terraform import shumoku_topology_source.netbox map-demo/link-netbox
+terraform import shumoku_topology_source.zabbix map-demo/link-zabbix
+
+terraform state list
+terraform plan
+```
+
+> 接続設定を取り込むと、既存の API トークンなどが state に含まれることがあります。取り込む前に state とバックアップの保存先やアクセス権を確認しておきましょう。
+
+### 最後に確認したかったのは、何も変わらないこと
+
+取り込みの予行演習では、模擬環境で NetBox と Zabbix の接続設定に更新差分が出ました。原因は、以前のセットアップスクリプトが書いた JSON と、HCL の `jsonencode` が出力した JSON でキーの順番や空白が違っていたことです。たとえば Zabbix では、既存の表記に合わせて次のように書くと差分が消えました。URL は例示用です。
+
+```hcl
+resource "shumoku_data_source" "zabbix" {
+  name = "Zabbix"
+  type = "zabbix"
+  config_json = chomp(<<-JSON
+    {"url": "https://zabbix.example.com", "token": ${jsonencode(var.zabbix_token)}}
+  JSON
+  )
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+```
+
+以前のスクリプトと同じ順序で `url` と `token` を書き、`chomp` で末尾の改行を取り除いています。トークンの値は `jsonencode` に渡して、引用符などをエスケープします。これは今回の移行で必要だった工夫です。新規作成なら、前半のようにオブジェクト全体を `jsonencode` に渡すほうが簡単です。
+
+実際のデモでは、バックアップを取って Shumoku Server を `0.3.0-beta.4` から `0.3.1-beta.1` に更新し、Terraform 専用の API トークンを発行しました。5件の取り込み直後と、接続し直した後の2回、`terraform plan` の結果はどちらもこうでした。
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+今回はここで移行完了です。`terraform apply` は一度も実行していません。図も接続先も紐付けも元の ID のままで、NetBox と Zabbix は両方とも接続済みでした。
 
 ## おわりに
 
