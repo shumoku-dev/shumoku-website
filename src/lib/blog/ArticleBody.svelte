@@ -1,14 +1,21 @@
 <script lang="ts">
   import { providePhotoViewer } from '#lib/photo-viewer.ts'
   import type { Locale } from '#lib/site.ts'
+  import Notice from '#lib/ui/Notice.svelte'
   import ArticleImage from './ArticleImage.svelte'
+  import CodeBlock from './CodeBlock.svelte'
   import Embed from './embeds/Embed.svelte'
   import Lightbox from './Lightbox.svelte'
-  import { embedTag, galleryTag, type MarkdownNode } from './markdown'
+  import { codeTag, embedTag, galleryTag, type MarkdownNode, noticeTag } from './markdown'
 
   // Renders the nodes made by `markdown.server.ts`. Images and standalone URLs become components;
   // everything else is the HTML element the Markdown describes.
   let { nodes, slug, lang }: { nodes: MarkdownNode[]; slug: string; lang: Locale } = $props()
+  const noticeTones: Record<string, 'success' | 'danger'> = {
+    tip: 'success',
+    warning: 'danger',
+    caution: 'danger',
+  }
   const voidTags = new Set(['br', 'hr', 'img', 'input', 'wbr'])
 
   // A photo opens over the article instead of leaving the page.
@@ -40,6 +47,16 @@
       </div>
     {:else if node.tag === embedTag}
       <Embed {slug} {lang} href={node.attrs?.href ?? ''} />
+    {:else if node.tag === codeTag}
+      <CodeBlock language={node.attrs?.lang} file={node.attrs?.file} {lang}
+        >{@render render(node.children ?? [])}</CodeBlock
+      >
+    {:else if node.tag === noticeTag}
+      <div class="notice">
+        <Notice title={node.attrs?.title ?? ''} tone={noticeTones[node.attrs?.kind ?? '']}>
+          {@render render(node.children ?? [])}
+        </Notice>
+      </div>
     {:else if voidTags.has(node.tag)}
       <svelte:element this={node.tag} {...node.attrs} />
     {:else}
@@ -100,9 +117,30 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+  /* A line rather than a surface: the surface belongs to code. */
   .article-body :global(blockquote) {
-    padding: var(--ui-space-4);
+    display: grid;
+    gap: var(--ui-space-3);
+    padding: var(--ui-space-1) var(--ui-space-4);
+    border-inline-start: 2px solid var(--site-control-line);
+  }
+  /* The UI kit's Notice at the article's text size; what it says is body text, not an aside. */
+  .notice {
+    --ui-type-body: 1rem;
+    --ui-leading: 1.8rem;
+  }
+  .notice :global(.ui-notice-description) {
+    display: grid;
+    gap: var(--ui-space-3);
+    color: inherit;
+  }
+  .article-body :global(:not(pre) > code) {
+    padding: 0.125em 0.375em;
+    border-radius: var(--ui-radius);
     background: var(--ui-surface);
+    font-size: 0.875em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
   /* Wide tables scroll inside the column instead of widening the page. */
   .article-body :global(table) {
@@ -118,10 +156,5 @@
   }
   .article-body :global(th) {
     font-weight: 600;
-  }
-  .article-body :global(pre) {
-    padding: var(--ui-space-4);
-    overflow: auto;
-    border-radius: var(--ui-panel-radius);
   }
 </style>

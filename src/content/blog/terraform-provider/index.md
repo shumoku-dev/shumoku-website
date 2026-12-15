@@ -89,6 +89,7 @@ export TF_VAR_zabbix_token=dummy
 | `TF_VAR_netbox_token` | Shumoku Server → NetBox | `dummy` |
 | `TF_VAR_zabbix_token` | Shumoku Server → Zabbix | `dummy` |
 
+> [!WARNING]
 > 実際の接続情報を使う場合は、`sensitive = true` を指定しても state や保存した plan に秘密値が残ることがあります。バックアップも含めてアクセス権を制限し、Git には入れないようにしてください。
 
 ## 管理画面でやっていたことを main.tf に書く
@@ -103,7 +104,7 @@ export TF_VAR_zabbix_token=dummy
 
 先ほど作ったディレクトリに、以下の内容で `main.tf` を保存します。少し長いので、まずは最後の2つのブロックを見てみてください。
 
-```hcl
+```hcl:main.tf
 terraform {
   required_providers {
     shumoku = {
@@ -244,7 +245,7 @@ terraform plan
 
 Terraform の `data` を使います。たとえば登録名が「Zabbix」なら、初回の適用前に `resource "shumoku_data_source" "zabbix"` を次のブロックに置き換えます。名前で探す場合は完全一致で1件になる必要があります。
 
-```hcl
+```hcl:main.tf
 data "shumoku_data_source" "zabbix" {
   name = "Zabbix"
 }
@@ -252,7 +253,7 @@ data "shumoku_data_source" "zabbix" {
 
 紐付け側の参照にも `data.` を付けます。
 
-```diff
+```diff:main.tf
 -  data_source_id = shumoku_data_source.zabbix.id
 +  data_source_id = data.shumoku_data_source.zabbix.id
 ```
@@ -267,7 +268,7 @@ data "shumoku_data_source" "zabbix" {
 
 そこで使うのが `terraform import` です。たとえば、手元の `main.tf` にこう書きます。
 
-```hcl
+```hcl:main.tf
 resource "shumoku_topology" "demo" {
   name = "demo"
 
@@ -347,6 +348,7 @@ terraform state list
 terraform plan
 ```
 
+> [!WARNING]
 > 接続設定を取り込むと、既存の API トークンなどが state に含まれることがあります。取り込む前に state とバックアップの保存先やアクセス権を確認しておきましょう。
 
 ### 最後に確認したかったのは、何も変わらないこと

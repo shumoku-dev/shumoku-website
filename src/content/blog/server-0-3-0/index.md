@@ -10,6 +10,7 @@ imageAlt: "Shumoku Server 0.3.0。新しい描画エンジンで描いたサン�
 draft: false
 ---
 
+> [!WARNING]
 > 0.2系から上げる人は、先に `/data` のバックアップを取ってください。DBは初回起動で自動的に移行されて、0.2.0では開けなくなります。
 
 この記事は、[Shumoku Advent Calendar 2026](https://qiita.com/advent-calendar/2026/shumoku)の1日目の記事です。
