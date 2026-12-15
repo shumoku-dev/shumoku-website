@@ -29,7 +29,6 @@
     sizes = '(max-width: 850px) calc(100vw - 2rem), 660px',
     loading = 'lazy',
     fetchpriority,
-    bare = false,
     swap = false,
     children,
   }: {
@@ -51,8 +50,6 @@
     sizes?: string
     loading?: 'lazy' | 'eager'
     fetchpriority?: 'high'
-    /** No border line, for photos that have an edge of their own. */
-    bare?: boolean
     /** Fade the image in when `src` changes. */
     swap?: boolean
     children?: Snippet
@@ -62,7 +59,6 @@
 <svelte:element
   this={caption || ariaLabel ? 'figure' : 'div'}
   class="root {variant}"
-  class:bare
   aria-label={ariaLabel}
   data-frame={variant}
   style:--frame-position={position}
@@ -119,9 +115,6 @@
     border: 1px solid var(--site-line);
     border-radius: inherit;
     pointer-events: none;
-  }
-  .bare .frame::after {
-    content: none;
   }
   .placeholder::after {
     border-style: dashed;

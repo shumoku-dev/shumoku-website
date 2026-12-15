@@ -63,14 +63,14 @@
     {#each posts as post}
       {@const href = `/${lang}/blog/${post.slug}`}
       <li class="layout-sub">
-        <!-- Media object on wide screens, stacked card on phones. The title link covers the row. -->
+        <!-- One post to a row, photo beside the text at every width. The title link covers it.
+             Tags stay out of the rows: the filter above lists them, and each article shows its own. -->
         <article lang={post.lang} class="layout-sub">
           {#if post.image}
             <div class="thumbnail">
               <Frame
                 src={articleImage(post.slug, post.image)}
-                sizes="(max-width: 640px) 100vw, 16rem"
-                bare
+                sizes="(max-width: 850px) 40vw, 17rem"
               />
             </div>
           {/if}
@@ -83,20 +83,13 @@
               <a class="category" href={categoryHref(post.category)}
                 >{categories[post.category][lang]}</a
               >
+              <span lang={post.lang}>{post.authors.map((id) => authors[id].name).join(', ')}</span>
               {#if post.lang !== lang}
                 <span>{lang === 'en' ? 'Japanese only' : '英語のみ'}</span>
               {/if}
             </p>
             <h2><a {href}>{post.title}</a></h2>
             <p class="description">{post.description}</p>
-            <p class="byline">{post.authors.map((id) => authors[id].name).join(', ')}</p>
-            {#if post.tags.length}
-              <p class="post-tags" {lang}>
-                {#each post.tags as tag}
-                  <TagLink {tag} {lang} />
-                {/each}
-              </p>
-            {/if}
           </div>
         </article>
       </li>
@@ -160,51 +153,36 @@
   .tags span {
     margin-inline-end: var(--ui-space-1);
   }
+  /* Space separates the rows, not rules: each is a photo's height, so several fit on a screen. */
   .posts {
-    row-gap: 0;
-  }
-  .posts > li {
-    row-gap: 0;
-  }
-  .posts > li + li {
-    border-block-start: 1px solid var(--site-line);
+    row-gap: var(--ui-space-8);
   }
   article {
     position: relative;
-    row-gap: var(--ui-space-6);
-    padding-block: var(--ui-space-6);
   }
-  /* Three columns of thumbnail, six of text. A post without an image reads across all nine. */
   .text {
     display: grid;
     align-content: start;
     gap: var(--ui-space-2);
+    min-width: 0;
   }
   .thumbnail {
     grid-column: span 3;
+    align-self: center;
   }
   .thumbnail + .text {
     grid-column: span 6;
-  }
-  .meta,
-  .byline {
-    color: var(--site-muted);
-    font-size: 0.8125rem;
+    align-self: center;
   }
   .meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--ui-space-1) var(--ui-space-3);
+    color: var(--site-muted);
+    font-size: 0.8125rem;
   }
-  .post-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ui-space-2);
-    margin-block-start: var(--ui-space-1);
-  }
-  /* The category and tags stay their own links above the row-wide title link. */
-  .post-tags,
+  /* The category stays its own link above the row-wide title link. */
   .category {
     position: relative;
     z-index: 1;
@@ -214,7 +192,7 @@
     text-decoration: underline;
   }
   h2 {
-    font-size: 1.1875rem;
+    font-size: 1.25rem;
     font-weight: 600;
     line-height: 1.5;
     /* Break Japanese titles between phrases rather than inside words where supported. */
@@ -231,8 +209,8 @@
     line-clamp: 2;
   }
   .description {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     color: var(--site-muted);
     font-size: 0.9375rem;
     line-height: 1.7;
@@ -260,11 +238,13 @@
     padding-block: var(--ui-space-8);
     color: var(--site-muted);
   }
-  /* Below the page breakpoint: a row while it fits, then a stacked card with the photo on top. */
-  @container (min-width: 37rem) {
+  /* Below the page breakpoint the row keeps its shape in its own two columns. On a phone the
+     description gives way and the title may run longer, as the photo is small. */
+  @container (min-width: 1px) {
     article:has(.thumbnail) {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: var(--ui-space-6);
     }
     .thumbnail,
     .thumbnail + .text {
@@ -272,17 +252,19 @@
     }
   }
   @container (width < 37rem) {
-    article {
-      row-gap: var(--ui-space-3);
+    .posts {
+      row-gap: var(--ui-space-6);
     }
-    .thumbnail {
-      margin-block-end: var(--ui-space-1);
+    article:has(.thumbnail) {
+      gap: var(--ui-space-4);
     }
     h2 {
-      font-size: 1.125rem;
+      font-size: 1rem;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
     }
     .description {
-      font-size: 0.875rem;
+      display: none;
     }
   }
 </style>

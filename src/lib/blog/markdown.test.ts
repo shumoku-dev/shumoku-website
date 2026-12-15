@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { MarkdownNode } from './markdown'
 import { renderMarkdown, splitFrontmatter } from './markdown.server'
+
+const textOf = (node: MarkdownNode): string =>
+  typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('')
 
 describe('Markdown rendering', () => {
   it('splits YAML frontmatter from the body', () => {
@@ -59,5 +63,45 @@ describe('Markdown rendering', () => {
   it('labels footnotes in the article language', () => {
     expect(JSON.stringify(renderMarkdown('a[^1]\n\n[^1]: b', 'ja').nodes)).toContain('脚注')
     expect(JSON.stringify(renderMarkdown('a[^1]\n\n[^1]: b', 'en').nodes)).toContain('Footnotes')
+  })
+
+  it('highlights a fence without changing its text', () => {
+    const source = 'name = "Shumoku" # <b>\n\ncount = 1'
+    const [block] = renderMarkdown(`\`\`\`hcl\n${source}\n\`\`\``).nodes
+    expect(block).toMatchObject({ tag: 'x-code', attrs: { lang: 'hcl' } })
+    expect(JSON.stringify(block)).toContain('color:var(--code-token-')
+    expect(textOf(block)).toBe(source)
+  })
+
+  it('keeps a fence in an unknown language, or none, as plain text', () => {
+    expect(renderMarkdown('```unknown\na\nb\n```').nodes).toEqual([
+      { tag: 'x-code', attrs: { lang: 'unknown' }, children: ['a\nb'] },
+    ])
+    expect(renderMarkdown('```\na\n```').nodes).toEqual([{ tag: 'x-code', children: ['a'] }])
+  })
+
+  it('reads a file name after the language of a fence', () => {
+    expect(renderMarkdown('```hcl:envs/main.tf\na\n```').nodes[0]).toMatchObject({
+      attrs: { lang: 'hcl', file: 'envs/main.tf' },
+    })
+    expect(renderMarkdown('```:.env\na\n```').nodes).toEqual([
+      { tag: 'x-code', attrs: { file: '.env' }, children: ['a'] },
+    ])
+  })
+
+  it('turns a GitHub alert into a notice in the article language', () => {
+    const source = '> [!WARNING]\n> Back up `/data`.\n>\n> - first'
+    const [notice] = renderMarkdown(source, 'ja').nodes
+    expect(notice).toMatchObject({ tag: 'x-notice', attrs: { kind: 'warning', title: '注意' } })
+    expect(textOf(notice)).not.toContain('[!')
+    expect(textOf(notice)).toContain('Back up /data.')
+    expect(JSON.stringify(notice)).toContain('"tag":"ul"')
+    expect(renderMarkdown(source, 'en').nodes[0]).toMatchObject({ attrs: { title: 'Warning' } })
+    expect(renderMarkdown('> [!NOTE]\n>\n> a').nodes[0]).toMatchObject({ tag: 'x-notice' })
+  })
+
+  it('keeps other quotes as quotes', () => {
+    for (const source of ['> a', '> [!OTHER]\n> a', '> [!NOTE] a', '> [!NOTE]**a**', '> [!NOTE]'])
+      expect(renderMarkdown(source).nodes[0]).toMatchObject({ tag: 'blockquote' })
   })
 })

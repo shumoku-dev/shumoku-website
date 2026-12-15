@@ -84,7 +84,7 @@ draft: false
 | --- | --- | --- |
 | `advent-calendar-2026` | アドベントカレンダー2026 | Advent Calendar 2026 |
 
-記事が1本以上あるタグだけ `/ja/blog/tag/<キー>` の一覧ページが作られ、記事と一覧のタグ名からリンクされます。
+記事が1本以上あるタグだけ `/ja/blog/tag/<キー>` の一覧ページが作られ、記事ページと、一覧の上にあるタグ名からリンクされます。
 カテゴリは文字だけのリンク、タグは枠付きのラベルで表示します。一覧ページではカテゴリのタブの下にタグが並び、タグ別の一覧では選んでいるタグが塗りつぶしになります。
 
 著者は `src/lib/blog/authors.ts` に1人1回登録し、記事ではキーだけを書きます。
@@ -143,6 +143,42 @@ descriptionは、記事が扱う出来事や内容の概要を1〜2文で書き�
 ビルド時に `@sveltejs/enhanced-img` が幅1920 / 1280 / 640のAVIF・WebPを生成し、`srcset` を付けます。
 置くのは長辺1920px程度の画像1枚だけで、縮小版を手で作る必要はありません。
 
+## コード
+
+コードは ```` ``` ```` で囲み、開始行に言語名を書きます。言語名のラベルとコピーボタンが付き、色分けされます。
+
+````markdown
+```yaml
+nodes: []
+```
+````
+
+- 色分けするのは `yaml`、`json`、`hcl`（`tf`、`terraform` も可）、`diff`、シェル（`sh`、`bash`、`zsh`）です。
+  ほかの言語は色なしで表示されます。増やすときは `src/lib/blog/highlight.server.ts` に追加します。
+- 言語名の後に `:` とファイル名を続けると（例: ```` ```hcl:main.tf ````）、言語名の代わりにファイル名を表示します。
+  読者がファイルに書く内容に使います。ファイル名に空白は使えません。GitHub上の表示では、この書き方のコードは色分けされないことがあります。
+- コマンドの出力は `text` にします。ファイル名を書かない限り、ラベルもコピーボタンも付きません。
+- 長い行は折り返さず、ブロックの中で横にスクロールします。
+
+## 注意書き
+
+引用の1行目に種類だけを書くと、見出しとアイコンの付いた注意書きになります。GitHubと同じ書き方です。
+
+```markdown
+> [!WARNING]
+> 先に `/data` のバックアップを取ってください。
+```
+
+| 種類 | 見出し（日本語 / 英語の記事） | 使うとき |
+| --- | --- | --- |
+| `[!NOTE]` | 補足 / Note | 知っておくとよいこと |
+| `[!TIP]` | ヒント / Tip | うまく進めるコツ |
+| `[!IMPORTANT]` | 重要 / Important | 目的を達成するために必要なこと |
+| `[!WARNING]` | 注意 / Warning | 問題を避けるため、先に読んでほしいこと |
+| `[!CAUTION]` | 警告 / Caution | データの消失など、取り返しのつかない結果 |
+
+見出しは記事の言語（`lang`）で表示されます。種類のない引用は、左線だけの普通の引用のままです。
+
 ## 下書きと公開
 
 `draft: true` の記事は、ビルド（本番・プレビュー）では一覧・直接URL・サイトマップ・静的生成から除外されます。
@@ -190,12 +226,14 @@ websiteディレクトリで `bun run typecheck`、`bun run test`、`bun run bui
 | `src/lib/blog/post.ts` | frontmatterの型と検証 |
 | `src/lib/blog/categories.ts` | カテゴリの選択肢と日英の表示名 |
 | `src/lib/blog/tags.ts` | タグの選択肢と日英の表示名 |
-| `src/lib/blog/TagLink.svelte` | タグの枠付きラベル。一覧のナビ、一覧の各記事、記事ページで共用 |
+| `src/lib/blog/TagLink.svelte` | タグの枠付きラベル。一覧のナビと記事ページで共用 |
 | `src/lib/blog/authors.ts` | 著者の表示名とリンク |
 | `src/lib/blog/BlogIndex.svelte` | 記事一覧とカテゴリのナビ。一覧、カテゴリページ、タグページで共用 |
 | `src/lib/blog/posts.server.ts` | 全記事を読み、公開記事を日付順に並べる。本文の変換もここから呼ぶ（サーバー専用） |
 | `src/lib/blog/markdown.server.ts` | frontmatterの分離と、本文をunified（remark-parse / remark-gfm / remark-rehype）でノードのデータに変換 |
-| `src/lib/blog/ArticleBody.svelte` | ノードを描画し、本文のスタイルを持つ。画像は `ArticleImage`、単独URLは `embeds/Embed` |
+| `src/lib/blog/ArticleBody.svelte` | ノードを描画し、本文のスタイルを持つ。画像は `ArticleImage`、単独URLは `embeds/Embed`、注意書きはUIキットの `Notice` |
+| `src/lib/blog/highlight.server.ts` | コードの色分け（Shiki）。サーバーで済ませ、ブラウザーには送らない |
+| `src/lib/blog/CodeBlock.svelte` | コードブロックの見た目、配色、ファイル名、コピーボタン |
 | `src/lib/blog/images.ts` | 記事内画像（`./images/...`）の解決 |
 | `src/lib/blog/embeds/remark.ts` | URLだけの行を埋め込みに変えるremarkプラグイン |
 | `src/lib/blog/embeds/Embed.svelte` | 埋め込みを `LinkCard` / `PlayerEmbed` / `PostEmbed` に振り分ける |
