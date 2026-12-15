@@ -382,16 +382,9 @@ No changes. Your infrastructure matches the configuration.
 
 [OpenTofu](https://opentofu.org/) 1.13.0 でも、自宅の例の `main.tf` をそのまま使ってみました。
 
-ひとつ違ったのは、Provider の入手方法です。2026年12月14日時点では、OpenTofu Registry に[Provider 本体](https://github.com/opentofu/registry/issues/7142)と[署名鍵](https://github.com/opentofu/registry/issues/7143)を申請中で、通常の `tofu init` では Provider が見つかりませんでした。
+[OpenTofu Registry](https://search.opentofu.org/provider/shumoku-dev/shumoku/v0.1.0) にも登録済みなので、`tofu init` だけで署名付きの v0.1.0 が入ります。前半で Terraform 用のミラーを設定した方は、同じシェルで続ける場合に限り、先に `unset TF_CLI_CONFIG_FILE` でその指定を外してください。
 
-そこで、[v0.1.0 の配布手順](https://github.com/shumoku-dev/terraform-provider-shumoku/releases/tag/v0.1.0) に沿って、署名とチェックサムを確認した ZIP をローカルミラーに置きました。リンク先の手順は Terraform と OpenTofu の両方のディレクトリを作ってくれます。macOS の Apple Silicon で OpenTofu が読みに行くのはこちらです。
-
-```text
-mirror/registry.opentofu.org/shumoku-dev/shumoku/
-└── terraform-provider-shumoku_0.1.0_darwin_arm64.zip
-```
-
-OpenTofu 用の `TF_CLI_CONFIG_FILE` を設定し、Terraform の検証とは別の空の Server と新しい作業ディレクトリを用意します。前半と同じように、その Server の接続先とトークン、NetBox と Zabbix のダミー値を設定して実行しました。
+Terraform の検証とは別の空の Server と新しい作業ディレクトリを用意し、そこに `main.tf` をコピーします。前半と同じように、その Server の接続先とトークン、NetBox と Zabbix のダミー値を設定して実行します。
 
 ```sh
 tofu init
