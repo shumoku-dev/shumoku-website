@@ -15,5 +15,6 @@ This repository owns the Shumoku public website and Playground, not Shumoku prod
 
 ## Verification
 
-Run `bun run check` before committing. Inspect affected pages in both languages and at wide and
-narrow widths when presentation changes.
+Run `bun run check` before committing. It includes the production build, a smoke check of it and a
+layout check in headless Chrome. CI also runs `bun run audit`. Inspect affected pages in both
+languages and at wide and narrow widths when presentation changes.

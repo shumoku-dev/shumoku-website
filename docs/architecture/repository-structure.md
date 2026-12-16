@@ -16,11 +16,12 @@ The source tree has the following responsibilities:
 | `src/env.ts` | Declared environment variables (`$app/env/private`) |
 | `src/content` | Markdown article bundles and their article-local media |
 | `static` | Files that require stable public URLs and must be served without transformation |
-| `scripts` | Repository maintenance and generated-source tooling |
+| `scripts` | Repository maintenance, generated-source tooling and the build checks (`smoke.ts`, `check-layout.ts`) |
 | `docs` | Architecture decisions, operating procedures and historical records |
 
-Unit tests stay next to the implementation as `*.test.ts`. Add a top-level `tests` directory only
-when browser-level Playwright tests are introduced. Keep files used only by one route beside that
+Unit tests stay next to the implementation as `*.test.ts`. Checks that need the production build
+are scripts, not a test framework: `smoke.ts` asks it questions with `fetch`, and `check-layout.ts`
+drives an installed Chrome. Neither downloads a browser. Keep files used only by one route beside that
 route; move reusable code to `src/lib` so it is available through the `#lib/*` subpath import declared in `package.json`.
 
 ## Asset boundary
