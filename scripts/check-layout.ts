@@ -13,9 +13,9 @@
  */
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { freePort, startPreview, stop, waitFor } from './preview-server.ts'
 
 const locales = ['ja', 'en']
 const pages = [
@@ -248,33 +248,6 @@ function findChrome() {
   throw new Error('No Chrome found. Install one, or set CHROME_BIN to its path.')
 }
 
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const server = createServer()
-    server.on('error', reject)
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address()
-      server.close(() =>
-        typeof address === 'object' && address
-          ? resolve(address.port)
-          : reject(new Error('no port')),
-      )
-    })
-  })
-
-async function waitFor<T>(what: string, attempt: () => Promise<T | undefined>) {
-  for (let i = 0; i < 150; i++) {
-    try {
-      const result = await attempt()
-      if (result) return result
-    } catch {
-      // Not ready yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
-  throw new Error(`Timed out waiting for ${what}`)
-}
-
 type Reply = { id?: number; result?: unknown; error?: { message: string } }
 type Evaluated = {
   result: { value?: unknown; description?: string }
@@ -340,19 +313,9 @@ async function main() {
   try {
     let base = baseArgument > 0 ? process.argv[baseArgument + 1] : undefined
     if (!base) {
-      const port = await freePort()
-      base = `http://127.0.0.1:${port}`
-      children.push(
-        spawn(
-          'node_modules/.bin/vite',
-          ['preview', '--host', '127.0.0.1', '--port', `${port}`, '--strictPort'],
-          {
-            cwd: new URL('..', import.meta.url),
-            stdio: 'ignore',
-          },
-        ),
-      )
-      await waitFor('the preview server', async () => (await fetch(`${base}/ja`)).ok)
+      const preview = await startPreview()
+      base = preview.base
+      children.push(preview.child)
     }
     const chromePort = await freePort()
     children.push(
@@ -434,7 +397,7 @@ async function main() {
       )
     }
   } finally {
-    for (const child of children) child.kill()
+    for (const child of children) stop(child)
     await new Promise((resolve) => setTimeout(resolve, 200))
     rmSync(profile, { recursive: true, force: true })
   }
