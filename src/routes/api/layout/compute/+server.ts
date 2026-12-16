@@ -1,22 +1,14 @@
-import { computeNetworkLayout, type NetworkGraph } from '@shumoku/core'
+import { computeNetworkLayout } from '@shumoku/core'
+import { readGraphRequest } from '#lib/server/layout-request.ts'
 import type { RequestHandler } from './$types'
 
 /** Legacy API contract retained independently of the client-only Playground. */
 export const POST: RequestHandler = async ({ request }) => {
-  let graph: NetworkGraph
-  try {
-    const payload = await request.json()
-    if (
-      !payload?.graph ||
-      !Array.isArray(payload.graph.nodes) ||
-      !Array.isArray(payload.graph.links)
-    ) {
-      return Response.json({ error: 'Expected graph with nodes and links arrays' }, { status: 400 })
-    }
-    graph = payload.graph
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 })
+  const parsed = await readGraphRequest(request)
+  if ('error' in parsed) {
+    return Response.json({ error: parsed.error }, { status: parsed.status })
   }
+  const graph = parsed.graph
   try {
     const { resolved } = await computeNetworkLayout(graph)
     return Response.json({

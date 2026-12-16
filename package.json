@@ -7,7 +7,9 @@
     "node": "24.x"
   },
   "overrides": {
-    "@shumoku/core": "0.4.1"
+    "@shumoku/core": "0.4.1",
+    "tar": "^8.1.9",
+    "zod": "^4.6.7"
   },
   "scripts": {
     "dev": "vite dev --host 127.0.0.1",
@@ -16,14 +18,16 @@
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "biome check .",
     "test": "vitest run src/lib",
+    "test:smoke": "bun scripts/smoke.ts",
     "test:layout": "bun scripts/check-layout.ts",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run knip && bun run build && bun run test:layout",
+    "audit": "bun audit --audit-level=high",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run knip && bun run build && bun run test:smoke && bun run test:layout",
     "knip": "svelte-kit sync && knip",
     "palette": "bun scripts/palette.ts --write",
     "blog:embeds": "bun scripts/blog-embeds.ts"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.41.0",
+    "@lucide/svelte": "^1.92.0",
     "@shumoku/core": "0.4.1",
     "@shumoku/renderer": "0.1.4",
     "@shumoku/renderer-html": "0.2.28",
@@ -43,21 +47,21 @@
     "@biomejs/biome": "2.5.12",
     "@sveltejs/adapter-vercel": "^7.0.5",
     "@sveltejs/enhanced-img": "^1.0.1",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
-    "@tailwindcss/vite": "^4.3.3",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^26.0.0",
-    "knip": "^6.35.1",
-    "lefthook": "^2.1.12",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
-    "tailwindcss": "^4.3.3",
+    "@types/node": "^26.6.12",
+    "knip": "^6.56.0",
+    "lefthook": "^2.3.3",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.2.2",
-    "vite-imagetools": "^9.0.3",
-    "vitest": "^5.0.0"
+    "vite": "^8.4.4",
+    "vite-imagetools": "^12.0.2",
+    "vitest": "^5.1.2"
   },
   "imports": {
     "#lib/*": "./src/lib/*"

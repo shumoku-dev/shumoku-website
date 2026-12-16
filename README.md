@@ -18,8 +18,8 @@ bun run check
 ```
 
 `bun run check` runs formatting/lint checks, Svelte type checking, tests, unused-code detection,
-the production build, and a layout check of the built pages in headless Chrome (set `CHROME_BIN` if
-Chrome is not found).
+the production build, a smoke check of the built site, and a layout check of the built pages in
+headless Chrome (set `CHROME_BIN` if Chrome is not found).
 
 ## Repository map
 
