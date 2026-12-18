@@ -5,8 +5,8 @@ published: "2026-12-15"
 category: development
 tags: [advent-calendar-2026]
 authors: [csenet]
-image: "./images/home-sources.png"
-imageAlt: "自宅ネットワークの構成情報は NetBox、監視値は Zabbix から取得する設定"
+image: "./images/cover-terraform.webp"
+imageAlt: "Shumoku Terraform Providerを作ってみた！ 木の柄のついた版が持ち上がり、下の紙に同じネットワーク構成図がいくつも刷られているイラスト"
 draft: false
 publishTime: "07:00"
 ---
