@@ -6,7 +6,7 @@ category: usecase
 tags: [advent-calendar-2026]
 authors: [akitoshi]
 image: "./images/cover-zabbix.webp"
-imageAlt: "Shumoku Zabbixと連携してみた。監視のグラフから、線が通信量で色分けされたネットワーク構成図につながるパステルのイラスト"
+imageAlt: "Shumoku Zabbixと連携してみた。被覆がめくれて緑・黄・赤が見える太いケーブルに、Zabbixのロゴと「FROM ZBX / TO SMK」と書かれた荷札が結んであるイラスト"
 ---
 
 この記事は、[Zabbix Advent Calendar 2026](https://qiita.com/advent-calendar/2026/zabbix)と[Shumoku Advent Calendar 2026](https://qiita.com/advent-calendar/2026/shumoku)の18日目の記事です。
@@ -302,3 +302,7 @@ net.if.in[ifHCInOctets.10]
 Shumokuのアドベントカレンダーは、まだ空いている日があります。Zabbixとつないでみた話も大歓迎です！！
 
 https://qiita.com/advent-calendar/2026/shumoku
+
+---
+
+Zabbix is a registered trademark of Zabbix LLC.
